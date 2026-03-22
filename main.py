@@ -13,6 +13,18 @@ from kalaha import KalahaState, Player
 from ai import AI
 
 
+def pit_label_for_display(move_index: int, player: Player) -> int:
+    """
+    Map internal pit index to the 1–6 label shown on the board for that player.
+
+    South (P0): indices 0–5 → labels 1–6.
+    North (P1): indices 12–7 (left to right on screen) → labels 6–1, i.e. label = 13 - index.
+    """
+    if player == 0:
+        return move_index + 1
+    return 13 - move_index
+
+
 def ask_human_move(state: KalahaState, human_player: Player) -> int:
     """
     Ask the user for a legal move.
@@ -28,7 +40,9 @@ def ask_human_move(state: KalahaState, human_player: Player) -> int:
 
     while True:
         try:
-            raw = input("Choose a pit (1-6) for player 0 (South): ").strip()
+            raw = input(
+                "Choose a South pit (1–6, same as labels under the board): "
+            ).strip()
             pit_num = int(raw)
             if pit_num < 1 or pit_num > 6:
                 print("Invalid number. Please choose a value between 1 and 6.")
@@ -67,9 +81,11 @@ def play_game(human_first: bool = True, ai_depth: int = 6) -> None:
             print("Your turn (Player 0 / South).")
             move = ask_human_move(state, human_player)
         else:
-            print("AI is thinking (Player 1 / North)...")
+            side = "South" if state.current_player == 0 else "North"
+            print(f"AI is thinking ({side})...")
             move = ai.choose_move(state)
-            print(f"AI chooses pit {move} (index).")
+            label = pit_label_for_display(move, state.current_player)
+            print(f"AI chooses {side} pit {label}.")
 
         state = state.apply_move(move)
 

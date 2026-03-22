@@ -14,6 +14,66 @@ from typing import List, Optional
 
 Player = int  # 0 = South / Player 1, 1 = North / Player 2
 
+# Default width for centering the ASCII board in the terminal.
+_TERMINAL_DISPLAY_WIDTH = 80
+
+
+def print_board(board: List[int], *, terminal_width: int = _TERMINAL_DISPLAY_WIDTH) -> None:
+    """
+    Pretty-print the 14-element Kalaha board (display only; no game logic).
+
+    Layout (human / South perspective):
+    - North (P1) pits on top with user labels 6–1 (left→right); internal indices 12…7.
+    - North store (index 13) on the far left, South store (index 6) on the far right.
+    - South (P0) pits on bottom with user labels 1–6; internal indices 0…5.
+
+    Pit cells use fixed width ``[nn]`` so columns stay aligned as counts change.
+    """
+    if len(board) != 14:
+        raise ValueError(f"Expected board length 14, got {len(board)}")
+
+    b = board
+
+    def cell(i: int) -> str:
+        return f"[{b[i]:2d}]"
+
+    # One row of six pits, no gaps between cells (each cell is 4 chars: [nn])
+    top_pits = "".join(cell(i) for i in range(12, 6, -1))
+    bottom_pits = "".join(cell(i) for i in range(0, 6))
+    block_width = len(top_pits)
+
+    # Labels 6..1 and 1..6, each centered over a 4-char pit cell
+    top_labels = "".join(f"{n:^4}" for n in range(6, 0, -1))
+    bottom_labels = "".join(f"{n:^4}" for n in range(1, 7))
+
+    # Stores: P1 (13) left, P0 (6) right; fixed-width so large scores stay aligned
+    store_w = 3
+    left_store = f"{b[13]:{store_w}d}"
+    right_store = f"{b[6]:{store_w}d}"
+    inner_gap = block_width - len(left_store) - len(right_store)
+    if inner_gap < 1:
+        inner_gap = 1
+    store_line = left_store + (" " * inner_gap) + right_store
+
+    lines = [
+        "",
+        top_labels,
+        top_pits,
+        "",
+        store_line,
+        bottom_pits,
+        bottom_labels,
+        "",
+    ]
+
+    for line in lines:
+        stripped = line.rstrip()
+        if not stripped:
+            print()
+            continue
+        pad = max(0, (terminal_width - len(stripped)) // 2)
+        print(" " * pad + stripped)
+
 
 @dataclass
 class KalahaState:
@@ -216,32 +276,17 @@ class KalahaState:
     # ------------------------------------------------------------------
     def pretty_print(self) -> None:
         """
-        Print a simple ASCII representation of the board.
+        Print the board via :func:`print_board`, then whose turn it is.
 
-        Layout from the human perspective:
-
-                  [12][11][10][ 9][ 8][ 7]
-            [13]                          [6]
-                  [ 0][ 1][ 2][ 3][ 4][ 5]
-
-        Player 0 owns pits 0-5 and store 6 (bottom).
-        Player 1 owns pits 7-12 and store 13 (top).
+        North pits show user labels 6–1 (indices 12…7); South shows 1–6 (indices 0…5).
+        Stores: index 13 (North) left, index 6 (South) right.
         """
-        b = self.board
-
-        # Top row: player 1 pits (12 down to 7)
-        top_pits = " ".join(f"{i:2d}:{b[i]:2d}" for i in range(12, 6, -1))
-        bottom_pits = " ".join(f"{i:2d}:{b[i]:2d}" for i in range(0, 6))
-
-        print()
-        print("          ", top_pits)
-        print(f"   P1[{KalahaState.store_index(1)}]:{b[13]:2d}"
-              + " " * 22
-              + f"P0[{KalahaState.store_index(0)}]:{b[6]:2d}")
-        print("          ", bottom_pits)
-        print(f"Current player: P{self.current_player}")
+        print_board(self.board)
+        msg = f"Current player: P{self.current_player} (South=0, North=1)"
+        pad = max(0, (_TERMINAL_DISPLAY_WIDTH - len(msg)) // 2)
+        print(" " * pad + msg)
         print()
 
 
-__all__ = ["KalahaState", "Player"]
+__all__ = ["KalahaState", "Player", "print_board"]
 
